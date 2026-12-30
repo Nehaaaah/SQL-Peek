@@ -1,0 +1,107 @@
+{
+  "name": "sql-peek",
+  "displayName": "SQL Peek",
+  "version": "0.0.19",
+  "publisher": "nehahulsurkar",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onLanguage:java"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "queryLens.setConnection",
+        "title": "SQL Peek: Set Database Connection"
+      },
+      {
+        "command": "queryLens.runSelection",
+        "title": "SQL Peek: Open Selected SQL"
+      },
+      {
+        "command": "queryLens.open",
+        "title": "SQL Peek: Open Query Pad"
+      },
+      {
+        "command": "queryLens.clearHistory",
+        "title": "SQL Peek: Clear History",
+        "icon": "$(clear-all)"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "queryLens.runSelection",
+          "when": "editorHasSelection",
+          "group": "queryLens"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "queryLens.clearHistory",
+          "when": "view == queryLens.queries",
+          "group": "navigation"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "sqlPeek",
+          "title": "SQL Peek",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "sqlPeek": [
+        {
+          "id": "queryLens.queries",
+          "name": "SQL Peek",
+          "icon": "media/icon.svg",
+          "type": "webview"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "SQL Peek",
+      "properties": {
+        "sqlPeek.allowWrites": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "markdownDescription": "Allow INSERT, UPDATE, DELETE and DROP. Each one asks for confirmation before it is committed."
+        }
+      }
+    },
+    "keybindings": [
+      {
+        "command": "queryLens.runSelection",
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r",
+        "when": "editorTextFocus && editorHasSelection && editorLangId == java"
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p ."
+  },
+  "dependencies": {
+    "pg": "^8.11.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/pg": "^8.11.0",
+    "@types/vscode": "1.85.0",
+    "typescript": "^5.4.0"
+  },
+  "description": "Run PostgreSQL queries from Spring Boot Java code.",
+  "icon": "media/icon.png",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Nehaaaah/SQL-Peek.git"
+  }
+}

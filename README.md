@@ -1,0 +1,138 @@
+# SQL Peek for Spring
+
+Run PostgreSQL queries straight from your Spring Boot Java code.
+
+## Features
+
+- **▶ Run Query** above queries in Java files
+- **Query Pad**: editable query, input boxes for values, results (100, 500, 1000, 5000 or all rows)
+- Several query rows, each with its own **▶ Run** button
+- Table name suggestions, read from the connected database
+- **History** of the queries you have run, grouped by server and database
+- Sign in once for each server
+- **Change Database**: pick a server from your pgAdmin list, sign in, then pick a database
+- Collapsible JSON values and **Copy results**
+- Season themes with a light animation, chosen automatically by month or by hand
+- Optional `INSERT`, `UPDATE`, `DELETE` and `DROP` with confirmation
+
+## Requirements
+
+- VS Code 1.85 or later
+- PostgreSQL
+- For the server list: Linux, `python3` and desktop pgAdmin 4. Otherwise enter the server manually.
+- Node.js and npm, only to build from source
+
+## Install
+
+In VS Code, press **Ctrl+Shift+X**, click **⋯**, choose **Install from VSIX…** and select
+`sql-peek-0.0.19.vsix`. Then run **Developer: Reload Window**.
+
+## Usage
+
+1. Click the **SQL Peek** icon in the side bar, or **Run Query** above a query.
+2. Use **Change Database** to connect. The user and password are asked once per server and kept in secret storage.
+   To change user, choose **Sign in as another user…** in the database list.
+3. Fill in the value boxes if shown, then click **▶ Run**. Empty boxes are allowed.
+4. Click **+ Add row** to keep another query beside it.
+
+A row can hold several statements, separated by `;` or by a blank line before the next statement.
+They run one after another and stop at the first error. Select part of the text to run only that part.
+Changing **Rows** reruns the query whose results are on screen.
+
+| Shortcut | Action |
+|---|---|
+| **F9** | Run the current row |
+| **Enter** in a value box | Run |
+| **Ctrl+Space** | Show table suggestions |
+| **↑ ↓**, **Enter** or **Tab** | Choose a suggestion |
+| **Esc** | Close suggestions |
+
+Suggestions also appear automatically after `FROM` and `JOIN`.
+
+You can select SQL or Java lines in any file, right-click and choose **SQL Peek: Open Selected SQL**.
+
+The last 30 queries are kept in **History** for each project. Values typed in the boxes are not saved,
+but text typed into the query itself is.
+
+## Values
+
+- **Java variables** such as `tableName` are inserted exactly as typed. Do not add quotes if the query already has them.
+- **Parameters** (`?`, `?1`, `:name`) are sent separately. For `IN (...)`, enter `1,2,3`.
+- **Empty values** are not blocked. An empty variable inserts nothing, and an empty parameter is sent as empty text, not `NULL`.
+  PostgreSQL reports an error if the query needs a value there.
+
+## Changing data
+
+Turned off by default. Click **Enable writes** when asked, or tick the **sqlPeek.allowWrites** setting.
+**Writes ON ✕** at the top of the Query Pad turns it off again. Use a local or test database. Then:
+
+1. Confirm the statement and the database shown. `DROP` also asks you to type the database name.
+2. Check the number of affected rows.
+3. Choose **Commit** to keep the change. Cancel, or waiting 60 seconds, rolls it back.
+
+The change holds locks until you answer. Some effects, such as used sequence numbers, are not undone by a rollback.
+
+## Supported
+
+| Source | Details |
+|---|---|
+| Native `@Query` | `?1` and `:name` parameters |
+| Simple JPQL `@Query` | One entity with an alias, converted to SQL |
+| `JdbcTemplate` calls and `createNativeQuery` | SQL written in the call, including joined variables |
+| `String sql = "..."` and reassignments | Java variables become input boxes |
+| `StringBuilder` | `.append()` calls straight after it |
+| SQL | `SELECT` and `WITH`, including joins, subqueries and `UNION` |
+
+## Not supported
+
+| Case | What to do |
+|---|---|
+| `TRUNCATE`, `ALTER`, `CREATE` | Use pgAdmin, carefully |
+| Queries extended in `if` blocks or loops | Add the missing conditions in the Query Pad |
+| Calls starting with a variable, such as `base + " where..."` | Use the logged SQL |
+| Complex JPQL: joins, subqueries, `new`, nested paths | Replace it with SQL in the Query Pad |
+| Derived methods such as `findByName` | Use the logged SQL |
+| `@Query` built from Java constants | Use the logged SQL |
+| Buttons in Kotlin or other languages | Select the SQL and open it |
+| Databases other than PostgreSQL | Not supported |
+| Column name suggestions | Only table and view names |
+| Several saved connections | Switch with **Change Database** |
+
+Your Java code is not run, so decrypt or calculate values yourself. The PostgreSQL JSON
+operator `?` can be mistaken for a parameter.
+
+To get logged SQL, add this on a development machine:
+
+```properties
+logging.level.org.hibernate.SQL=DEBUG
+logging.level.org.springframework.jdbc.core=DEBUG
+```
+
+## JPQL naming
+
+`subServiceId` is converted to `sub_service_id`. If your columns keep the Java names,
+set `SNAKE_CASE = false` in `src/jpql.ts` and rebuild. Inherited fields are not read.
+
+## Security
+
+- The connection URL, including the password, is kept in VS Code's secret storage.
+- pgAdmin's saved passwords are not read.
+- `SELECT` and `WITH` run in a read-only transaction. This is not a complete safeguard, so use a test database and a read-only user.
+- Never commit real passwords or connection URLs.
+
+## Build from source
+
+```bash
+npm install
+npm run compile
+npx @vscode/vsce package --allow-missing-repository --skip-license
+```
+
+This creates `sql-peek-0.0.19.vsix`. To try changes without installing, press **F5**.
+
+## Troubleshooting
+
+- **No button:** check that the file is Java and `editor.codeLens` is enabled.
+- **No suggestions:** connect with **Change Database**, then reopen the Query Pad.
+- **Old design still showing:** reload the window and reopen the Query Pad.
+

@@ -1,0 +1,51 @@
+name: Publish extension
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run compile
+      - run: npx --yes @vscode/vsce@4.1.1 package --allow-missing-repository --skip-license -o extension.vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: extension.vsix
+
+  marketplace:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write   # Trusted Publishing, no token stored
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+      - run: npx --yes @vscode/vsce@4.1.1 publish --oidc --packagePath extension.vsix --skip-duplicate
+
+  openvsx:
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+      - run: npx --yes ovsx@1.4.0 publish extension.vsix --skip-duplicate
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
