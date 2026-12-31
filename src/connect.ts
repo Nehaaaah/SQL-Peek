@@ -7,6 +7,35 @@ import * as path from 'path';
 
 export const SECRET = 'queryLens.url';
 
+export const log = vscode.window.createOutputChannel('SQL Peek');
+const memory = new Map<string, string>(); // used when secret storage fails
+
+function withTimeout<T>(work: Thenable<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timed out after 5 s')), 5000);
+    work.then(v => { clearTimeout(timer); resolve(v); }, e => { clearTimeout(timer); reject(e); });
+  });
+}
+
+export async function getSecret(context: vscode.ExtensionContext, key: string): Promise<string | undefined> {
+  if (memory.has(key)) return memory.get(key);
+  try {
+    return await withTimeout(context.secrets.get(key));
+  } catch (err) {
+    log.appendLine(`Reading secret storage failed: ${(err as Error).message}`);
+  }
+}
+
+async function putSecret(context: vscode.ExtensionContext, key: string, value: string) {
+  memory.set(key, value);
+  try {
+    await withTimeout(context.secrets.store(key, value));
+  } catch (err) {
+    log.appendLine(`Saving to secret storage failed: ${(err as Error).message}`);
+    vscode.window.showWarningMessage('SQL Peek: could not save the login. It is kept only until VS Code closes.');
+  }
+}
+
 interface Server { name: string; host: string; port: number; user: string; db: string }
 
 // Reads only the server list from pgAdmin, never its saved passwords
@@ -59,8 +88,7 @@ function pickWithBack(names: string[], placeholder: string): Promise<string | ty
     q.items = names.map(label => ({ label }));
     q.placeholder = placeholder;
     q.ignoreFocusOut = true;
-    // location 2 = beside the input box (VS Code 1.109+); older versions show it in the title bar
-    q.buttons = [{ iconPath: new vscode.ThemeIcon('arrow-left'), tooltip: 'Back', location: 2 } as vscode.QuickInputButton];
+    q.buttons = [{ iconPath: new vscode.ThemeIcon('arrow-left'), tooltip: 'Back' }];
     q.onDidTriggerButton(() => { resolve(BACK); q.hide(); });
     q.onDidAccept(() => { resolve(q.selectedItems[0]?.label); q.hide(); });
     q.onDidHide(() => { resolve(undefined); q.dispose(); });
@@ -70,6 +98,15 @@ function pickWithBack(names: string[], placeholder: string): Promise<string | ty
 const BACK = Symbol('back');
 
 export async function setConnection(context: vscode.ExtensionContext) {
+  try {
+    return await chooseConnection(context);
+  } catch (err) {
+    log.appendLine((err as Error).stack ?? String(err));
+    vscode.window.showErrorMessage(`SQL Peek: ${(err as Error).message}`);
+  }
+}
+
+async function chooseConnection(context: vscode.ExtensionContext) {
   for (;;) { // Back on the database list returns here
   // 1. Server
   const items = (await pgAdminServers()).map(s => ({ label: s.host, description: `${s.name} (port ${s.port})`, server: s as Server | undefined }));
@@ -87,7 +124,9 @@ export async function setConnection(context: vscode.ExtensionContext) {
 
   // 2. User and password: asked once for each server, then remembered
   const key = `queryLens.login:${server.host}:${server.port}`;
-  const saved = await context.secrets.get(key);
+  log.appendLine(`Selected ${server.host}:${server.port}. Reading saved login`);
+  const saved = await getSecret(context, key);
+  log.appendLine(saved ? 'Saved login found, connecting' : 'No saved login, asking');
   let login: Login | undefined = saved ? JSON.parse(saved) : undefined;
   let names: string[] | undefined;
   if (login) names = await listDatabases(server, login, false);
@@ -96,7 +135,7 @@ export async function setConnection(context: vscode.ExtensionContext) {
     if (!login) return;
     names = await listDatabases(server, login, true);
     if (!names) return;
-    await context.secrets.store(key, JSON.stringify(login));
+    await putSecret(context, key, JSON.stringify(login));
   }
 
   // 3. Database
@@ -108,7 +147,7 @@ export async function setConnection(context: vscode.ExtensionContext) {
     if (!login) return;
     names = await listDatabases(server, login, true);
     if (!names) return;
-    await context.secrets.store(key, JSON.stringify(login));
+    await putSecret(context, key, JSON.stringify(login));
     database = await pickWithBack(names, 'Select a database');
     if (database === BACK) continue;
   }
@@ -117,7 +156,7 @@ export async function setConnection(context: vscode.ExtensionContext) {
 
   const host = server.host.includes(':') ? `[${server.host}]` : server.host;
   const url = `postgresql://${encodeURIComponent(user)}:${encodeURIComponent(password)}@${host}:${server.port}/${encodeURIComponent(database as string)}`;
-  await context.secrets.store(SECRET, url);
+  await putSecret(context, SECRET, url);
   vscode.window.showInformationMessage(`Query Pad: connected to ${database} on ${server.host}`);
   return url;
   }

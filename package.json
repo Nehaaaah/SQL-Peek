@@ -1,7 +1,7 @@
 {
   "name": "sql-peek",
   "displayName": "SQL Peek",
-  "version": "0.0.19",
+  "version": "0.0.21",
   "publisher": "nehahulsurkar",
   "engines": {
     "vscode": "^1.85.0"

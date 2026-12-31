@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { Client } from 'pg';
 import { randomBytes } from 'crypto';
 import { inputsFor, prepare, expandLists } from './query';
-import { setConnection, SECRET } from './connect';
+import { setConnection, getSecret, SECRET } from './connect';
 import { addHistory } from './history';
 
 let panel: vscode.WebviewPanel | undefined;
@@ -47,7 +47,7 @@ export async function openPanel(context: vscode.ExtensionContext, sql: string, n
 
 /** Tables and views of the connected database, quoted where PostgreSQL needs it. */
 async function tableNames(context: vscode.ExtensionContext): Promise<string[]> {
-  const url = await context.secrets.get(SECRET);
+  const url = await getSecret(context, SECRET);
   if (!url) return [];
   const client = new Client({ connectionString: url, connectionTimeoutMillis: 8000, statement_timeout: 10000 });
   try {
@@ -66,7 +66,7 @@ async function tableNames(context: vscode.ExtensionContext): Promise<string[]> {
 const theme = (context: vscode.ExtensionContext) => context.globalState.get('queryLens.theme', 'auto');
 
 async function database(context: vscode.ExtensionContext) {
-  const url = await context.secrets.get(SECRET);
+  const url = await getSecret(context, SECRET);
   if (!url) return 'not connected';
   try {
     const u = new URL(url);
@@ -77,7 +77,7 @@ async function database(context: vscode.ExtensionContext) {
 }
 
 async function execute(context: vscode.ExtensionContext, m: any) {
-  const url = (await context.secrets.get(SECRET)) ?? (await setConnection(context));
+  const url = (await getSecret(context, SECRET)) ?? (await setConnection(context));
   if (!url) return { error: 'No database selected.' };
   const { text, values } = prepare(m.sql, m.variables, m.params);
   const write = /^(update|delete|insert|drop)\s/i.test(text);
