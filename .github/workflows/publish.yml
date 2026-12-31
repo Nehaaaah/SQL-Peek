@@ -36,16 +36,3 @@ jobs:
           name: vsix
       - run: npx --yes @vscode/vsce@4.1.1 publish --oidc --packagePath extension.vsix --skip-duplicate
 
-  openvsx:
-    needs: package
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: actions/download-artifact@v4
-        with:
-          name: vsix
-      - run: npx --yes ovsx@1.4.0 publish extension.vsix --skip-duplicate
-        env:
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
