@@ -25,13 +25,12 @@ Run PostgreSQL queries straight from your Spring Boot Java code.
 ## Install
 
 In VS Code, press **Ctrl+Shift+X**, click **⋯**, choose **Install from VSIX…** and select
-`sql-peek-0.0.19.vsix`. Then run **Developer: Reload Window**.
+`sql-peek-0.0.21.vsix`. Then run **Developer: Reload Window**.
 
 ## Usage
 
 1. Click the **SQL Peek** icon in the side bar, or **Run Query** above a query.
-2. Use **Change Database** to connect. The user and password are asked once per server and kept in secret storage.
-   To change user, choose **Sign in as another user…** in the database list.
+2. Use **Change Database** to connect. See [Connecting](#connecting).
 3. Fill in the value boxes if shown, then click **▶ Run**. Empty boxes are allowed.
 4. Click **+ Add row** to keep another query beside it.
 
@@ -53,6 +52,17 @@ You can select SQL or Java lines in any file, right-click and choose **SQL Peek:
 
 The last 30 queries are kept in **History** for each project. Values typed in the boxes are not saved,
 but text typed into the query itself is.
+
+## Connecting
+
+1. Pick a server from the list, or choose **Enter another server…** and type the IP or host name and the port.
+2. Enter the user and password. This is skipped if a working login is already saved for that server and port.
+3. Pick a database. The arrow at the top goes back to the server list.
+
+To use a different user or password, choose **Sign in as another user…** at the end of the database list.
+
+**Enter another server…** works without pgAdmin. A server entered this way is not added to pgAdmin or to the
+server list, so type it again next time. Its login is remembered.
 
 ## Values
 
@@ -115,7 +125,9 @@ set `SNAKE_CASE = false` in `src/jpql.ts` and rebuild. Inherited fields are not 
 
 ## Security
 
-- The connection URL, including the password, is kept in VS Code's secret storage.
+- The login for each server and the current connection URL, both including the password, are kept in VS Code's secret storage.
+- If secret storage cannot be written, a warning is shown and the login is kept only until VS Code closes.
+- Anyone using your VS Code account on this PC can connect with a saved login.
 - pgAdmin's saved passwords are not read.
 - `SELECT` and `WITH` run in a read-only transaction. This is not a complete safeguard, so use a test database and a read-only user.
 - Never commit real passwords or connection URLs.
@@ -128,10 +140,14 @@ npm run compile
 npx @vscode/vsce package --allow-missing-repository --skip-license
 ```
 
-This creates `sql-peek-0.0.19.vsix`. To try changes without installing, press **F5**.
+This creates `sql-peek-0.0.21.vsix`. To try changes without installing, press **F5**.
 
 ## Troubleshooting
 
+- **No user or password prompt:** a login is already saved. Choose **Sign in as another user…** to replace it.
+- **Cannot connect:** check the address, port, login, network or VPN, and that PostgreSQL allows your PC (`pg_hba.conf`).
+- **Connection problems:** open **View → Output** and choose **SQL Peek** to see the steps and errors.
+- **`quickInputButtonLocation` error:** update to 0.0.21 or later.
 - **No button:** check that the file is Java and `editor.codeLens` is enabled.
 - **No suggestions:** connect with **Change Database**, then reopen the Query Pad.
 - **Old design still showing:** reload the window and reopen the Query Pad.
