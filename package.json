@@ -1,7 +1,7 @@
 {
   "name": "sql-peek",
   "displayName": "SQL Peek",
-  "version": "0.0.21",
+  "version": "0.0.2",
   "publisher": "nehahulsurkar",
   "engines": {
     "vscode": "^1.85.0"
@@ -28,6 +28,10 @@
         "command": "queryLens.clearHistory",
         "title": "SQL Peek: Clear History",
         "icon": "$(clear-all)"
+      },
+      {
+        "command": "queryLens.deleteDatabase",
+        "title": "SQL Peek: Delete Database"
       }
     ],
     "menus": {

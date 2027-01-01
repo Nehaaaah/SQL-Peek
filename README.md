@@ -13,19 +13,35 @@ Run PostgreSQL queries straight from your Spring Boot Java code.
 - **Change Database**: pick a server from your pgAdmin list, sign in, then pick a database
 - Collapsible JSON values and **Copy results**
 - Season themes with a light animation, chosen automatically by month or by hand
+- Back up a table or a database, and restore it, also to another server
+- Delete a database, after a backup is saved
+- A tour that highlights sidebar buttons and explains them
 - Optional `INSERT`, `UPDATE`, `DELETE` and `DROP` with confirmation
+
+## Take the tour
+
+The first time you open the SQL Peek sidebar, a tour highlights buttons and explains them. Use **Next** and **Back**,
+or press **Esc** to leave. To see it again, click **? Take the tour** at the bottom of the sidebar, or press
+**Ctrl+Shift+P** and run **SQL Peek: Show Tour**.
+
+## Quick start
+
+1. Click the **SQL Peek** icon, then **Change Database** and sign in.
+2. Click **▶ Run Query** above a query in Java, or **Open Query Pad**.
+3. Click **▶ Run** or press **F9**.
 
 ## Requirements
 
 - VS Code 1.85 or later
 - PostgreSQL
+- For backup, restore and delete database: the PostgreSQL client tools (`pg_dump`, `psql`, `pg_restore`)
 - For the server list: Linux, `python3` and desktop pgAdmin 4. Otherwise enter the server manually.
 - Node.js and npm, only to build from source
 
 ## Install
 
 In VS Code, press **Ctrl+Shift+X**, click **⋯**, choose **Install from VSIX…** and select
-`sql-peek-0.0.21.vsix`. Then run **Developer: Reload Window**.
+the `sql-peek-<version>.vsix` file. Then run **Developer: Reload Window**.
 
 ## Usage
 
@@ -63,6 +79,49 @@ To use a different user or password, choose **Sign in as another user…** at th
 
 **Enter another server…** works without pgAdmin. A server entered this way is not added to pgAdmin or to the
 server list, so type it again next time. Its login is remembered.
+
+## Backup and restore
+
+The buttons are under **Backup & Restore** in the SQL Peek sidebar.
+
+### Back up
+
+- **Back up a table:** the list shows which database and server the tables come from. Choose
+  **Another server or database…** to back up from elsewhere. The Query Pad connection does not change.
+- **Back up database:** saves the connected database.
+
+Choose `.dump`, `.sql` or `.sql.gz`, then where to save. `pg_dump` must be at least as new as your server.
+A database backup does not include roles.
+
+### Restore
+
+1. Pick a `.dump`, `.backup`, `.tar`, `.sql` or `.sql.gz` file. Only restore files you trust.
+2. Pick where it goes. **New database…** and **Another server…** are at the top of the list.
+3. Confirm.
+
+- A backup with more than one table is treated as a whole database and always restores into a new database.
+- Restoring into an existing database needs `sqlPeek.allowWrites`. If its name contains `LIVE` or `PROD`,
+  you must type the name.
+- If the table already exists, **Delete and restore** replaces it after you type its name. A copy of the old
+  table is saved to your home folder first. It stops if other tables depend on it.
+- If a role is missing, **Restore without permissions** restores without owners and grants.
+  Everything then belongs to the user you are connected as.
+- If a table backup links to a table that is not there, you can restore without foreign keys
+  (`.sql` and `.sql.gz` only).
+- `pg_restore` must be at least as new as the tool that made a `.dump`, `.backup` or `.tar` file.
+  Directory-format backups are not supported.
+
+## Delete database
+
+1. Click **Delete database** and select a server.
+2. Click the trash icon beside a database.
+3. Enable writes if asked, then type the database name.
+
+A backup is saved to your home folder first, named `<database>_before_delete_<number>.dump`. If the backup
+fails, nothing is deleted. PostgreSQL refuses to delete a database that someone is connected to.
+`postgres` and template databases are not listed. The backup does not include roles or database-level settings.
+
+Backup files contain your real data and are not encrypted. Keep them safe and do not commit them.
 
 ## Values
 
@@ -140,7 +199,7 @@ npm run compile
 npx @vscode/vsce package --allow-missing-repository --skip-license
 ```
 
-This creates `sql-peek-0.0.21.vsix`. To try changes without installing, press **F5**.
+This creates `sql-peek-<version>.vsix`. To try changes without installing, press **F5**.
 
 ## Troubleshooting
 
@@ -151,4 +210,3 @@ This creates `sql-peek-0.0.21.vsix`. To try changes without installing, press **
 - **No button:** check that the file is Java and `editor.codeLens` is enabled.
 - **No suggestions:** connect with **Change Database**, then reopen the Query Pad.
 - **Old design still showing:** reload the window and reopen the Query Pad.
-

@@ -97,16 +97,17 @@ function pickWithBack(names: string[], placeholder: string): Promise<string | ty
 }
 const BACK = Symbol('back');
 
-export async function setConnection(context: vscode.ExtensionContext) {
+/** save = false: sign in to a server without changing the Query Pad's connection. */
+export async function setConnection(context: vscode.ExtensionContext, save = true) {
   try {
-    return await chooseConnection(context);
+    return await chooseConnection(context, save);
   } catch (err) {
     log.appendLine((err as Error).stack ?? String(err));
     vscode.window.showErrorMessage(`SQL Peek: ${(err as Error).message}`);
   }
 }
 
-async function chooseConnection(context: vscode.ExtensionContext) {
+async function chooseConnection(context: vscode.ExtensionContext, save: boolean) {
   for (;;) { // Back on the database list returns here
   // 1. Server
   const items = (await pgAdminServers()).map(s => ({ label: s.host, description: `${s.name} (port ${s.port})`, server: s as Server | undefined }));
@@ -136,6 +137,11 @@ async function chooseConnection(context: vscode.ExtensionContext) {
     names = await listDatabases(server, login, true);
     if (!names) return;
     await putSecret(context, key, JSON.stringify(login));
+  }
+
+  const address = server.host.includes(':') ? `[${server.host}]` : server.host;
+  if (!save) {
+    return `postgresql://${encodeURIComponent(login!.user)}:${encodeURIComponent(login!.password)}@${address}:${server.port}/${encodeURIComponent(server.db || 'postgres')}`;
   }
 
   // 3. Database

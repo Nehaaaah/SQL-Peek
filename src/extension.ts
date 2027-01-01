@@ -4,11 +4,21 @@ import { entityName, translate } from './jpql';
 import { setConnection } from './connect';
 import { selectionToSql } from './java';
 import { openPanel } from './panel';
-import { registerSidebar } from './sidebar';
+import { registerSidebar, showTour } from './sidebar';
+import { backup, restore, deleteDatabase } from './backup';
 
 
 export function activate(context: vscode.ExtensionContext) {
   registerSidebar(context);
+  context.subscriptions.push(vscode.commands.registerCommand('queryLens.deleteDatabase', () => deleteDatabase(context)));
+  context.subscriptions.push(
+    vscode.commands.registerCommand('queryLens.tour', showTour)
+  );
+  context.subscriptions.push(
+    vscode.commands.registerCommand('queryLens.backupDatabase', () => backup(context, 'database')),
+    vscode.commands.registerCommand('queryLens.backupTable', () => backup(context, 'table')),
+    vscode.commands.registerCommand('queryLens.restore', () => restore(context))
+  );
   context.subscriptions.push(
     vscode.commands.registerCommand('queryLens.open', () => openPanel(context, '', 'Type or paste a SELECT query.'))
   );
