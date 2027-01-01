@@ -206,7 +206,7 @@ This creates `sql-peek-<version>.vsix`. To try changes without installing, press
 - **No user or password prompt:** a login is already saved. Choose **Sign in as another user…** to replace it.
 - **Cannot connect:** check the address, port, login, network or VPN, and that PostgreSQL allows your PC (`pg_hba.conf`).
 - **Connection problems:** open **View → Output** and choose **SQL Peek** to see the steps and errors.
-- **`quickInputButtonLocation` error:** update to 0.0.21 or later.
+- **`quickInputButtonLocation` error:** update to 0.0.31 or later.
 - **No button:** check that the file is Java and `editor.codeLens` is enabled.
 - **No suggestions:** connect with **Change Database**, then reopen the Query Pad.
 - **Old design still showing:** reload the window and reopen the Query Pad.
